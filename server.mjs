@@ -1,3 +1,4 @@
+import { createCatalog, adminRequest } from './catalog.mjs'
 import { createServer } from 'node:http'
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
@@ -202,6 +203,9 @@ export function start(dir, port = 0, studyFile = 'private/project.json', options
         throw Error('Invalid dataset size')
     }
   const privateMode = auth || project
+  const catalog = auth
+    ? createCatalog({ db, room: 'team:' + pack.id, pack, config, labels: pack.labels })
+    : null
   const assets = new Map()
   for (const f of readdirSync('dist', { recursive: true, withFileTypes: true })) {
     if (!f.isFile()) continue
@@ -230,6 +234,8 @@ export function start(dir, port = 0, studyFile = 'private/project.json', options
       res.end(Buffer.isBuffer(data) ? data : JSON.stringify(data))
     }
     try {
+      if (req.url === '/admin/catalog')
+        return send(await adminRequest(req, catalog, process.env.STUDIO_ADMIN_SHA256))
       if (req.url.startsWith('/auth/feishu/')) {
         check(auth, '未设置飞书登录', 503)
         return await auth.route(req, res)
@@ -278,11 +284,13 @@ export function start(dir, port = 0, studyFile = 'private/project.json', options
       const room = study ? (team ? 'team:' : 'study:') + source.id : body.room
       if (study) {
         check(body.user === undefined || user === body.user, '身份不匹配', 403)
+        if (team && action !== 'unlock') catalog.checkClient(body.datasetVersion)
         if (action === 'unlock')
           return send({
             user,
             id: source.id,
-            payload: source.payload,
+            payload: team ? catalog.current.payload : source.payload,
+            ...(team ? { datasetVersion: catalog.current.version, usage: catalog.current.usage } : {}),
             labels: source.labels,
             ...(team ? { names, key: config.key } : {}),
           })
@@ -299,7 +307,8 @@ export function start(dir, port = 0, studyFile = 'private/project.json', options
       // Single process. No awaits between read, version check and write.
       const record = get.get(room)
       check(record, '此演示已过期，请新建演示', 404)
-      const tasks = JSON.parse(record.data)
+      const allTasks = JSON.parse(record.data)
+      const tasks = team ? allTasks.filter((t) => catalog.current.ids.has(t.id)) : allTasks
       if (action === 'export') {
         check(['summaries', 'full'].includes(body.type))
         return send(exportData(tasks, body.type))
@@ -313,7 +322,7 @@ export function start(dir, port = 0, studyFile = 'private/project.json', options
           names,
           source?.labels,
         )
-        put.run(JSON.stringify(tasks), room)
+        put.run(JSON.stringify(allTasks), room)
       }
       const rev = tasks.reduce((n, t) => n + t.version + (t.comments?.length || 0), 0)
       return send({

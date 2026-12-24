@@ -19,7 +19,17 @@ import {
   FileCheck2,
 } from 'lucide-react'
 import { people, states, levels } from '../model.mjs'
-import { team, study, Gate, studyApi, identity, logout, Preview, Sources } from './study.jsx'
+import {
+  datasetInfo,
+  team,
+  study,
+  Gate,
+  studyApi,
+  identity,
+  logout,
+  Preview,
+  Sources,
+} from './study.jsx'
 import Editor from './editor.jsx'
 import './style.css'
 
@@ -127,7 +137,10 @@ function Progress({ tasks, select }) {
 function selectedBy(t, filter) {
   return (
     (!filter.dataset || t.dataset === filter.dataset) &&
-    [t.title, t.id, t.dataset, t.source].join(' ').toLowerCase().includes(filter.q.trim().toLowerCase())
+    [t.title, t.id, t.stable_id, t.dataset, t.source]
+      .join(' ')
+      .toLowerCase()
+      .includes(filter.q.trim().toLowerCase())
   )
 }
 function List({ tasks, user, review, open, preview, filter, setFilter, busy }) {
@@ -370,6 +383,7 @@ function Team({ tasks, filter }) {
 const emptyFilter = { own: false, q: '', dataset: '', state: '' }
 function App() {
   const [{ room, user }, setSession] = useState(session)
+  const info = datasetInfo()
   const [tasks, set] = useState([]),
     [online, live] = useState(false),
     [err, fail] = useState('')
@@ -494,7 +508,11 @@ function App() {
           type: 'application/x-ndjson',
         }),
       )
-      link.download = (study ? 'annotations-' : 'demo-') + type + '.jsonl'
+      link.download =
+        (info ? info.usage + '-v' + info.version + '-' : '') +
+        (study ? 'annotations-' : 'demo-') +
+        type +
+        '.jsonl'
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 2000)
       say('已导出 ' + rows.length + ' 个标注')
@@ -542,6 +560,11 @@ function App() {
             ))}
           </nav>
           <div className="userbar">
+            {info && (
+              <strong className="versionPill">
+                {info.usage === 'TEST-ONLY' ? 'TEST-ONLY · ' : ''}v{info.version}
+              </strong>
+            )}
             <button className="book" onClick={() => show('guide')}>
               <BookOpen size={17} />
               <span>标注指南</span>
@@ -558,6 +581,14 @@ function App() {
           </div>
         </div>
       </header>
+      {info && err?.includes('题库已更新') && (
+        <div className="versionNotice" role="alert">
+          {err}
+          <button className="link" onClick={() => location.reload()}>
+            刷新题库
+          </button>
+        </div>
+      )}
       {!tasks.length ? (
         <div className="empty">
           {err || '正在读取任务…'}

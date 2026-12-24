@@ -271,7 +271,9 @@ test('data preparation keeps input IDs, separates keys, validates custom labels 
 test('Lark group login to the team API, revocation and seat stability (mock upstream)', async () => {
   const { pack, makeTeam } = await import('./prepare.mjs')
   const dir = mkdtempSync(join(tmpdir(), 'studio-team-'))
-  const sealed = pack([{ id: '001' }])
+  const sealed = pack([
+    { id: '001', source: 'sample-1', dataset: 'Inbox', title: 'Sample', query: 'Example item' },
+  ])
   const cfg = makeTeam(
     {
       origin: 'https://test.example.org',

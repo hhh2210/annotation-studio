@@ -2,6 +2,7 @@
 import { createCipheriv, createHash, randomBytes } from 'node:crypto'
 import { existsSync, realpathSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve, sep, dirname, relative } from 'node:path'
+import { stableId } from './catalog.mjs'
 import { levels, checkLabels } from './model.mjs'
 import { validateConfig, memberHash } from './feishu.mjs'
 
@@ -16,14 +17,18 @@ export function parseTasks(text) {
     if (!line.trim()) continue
     try {
       const row = JSON.parse(line)
-      const source = requireText(row.id, 100, 'id')
-      if (seen.has(source)) throw Error('Duplicate ID on line ' + (i + 1))
-      seen.add(source)
+      const source = requireText(row.source ?? row.id, 100, 'id')
+      const variant = requireText(row.variant ?? 'default', 100, 'variant')
+      const dataset = requireText(row.dataset, 64, 'dataset')
+      const sid = stableId(dataset, source, variant)
+      if (seen.has(sid)) throw Error('Duplicate ID on line ' + (i + 1))
+      seen.add(sid)
       rows.push({
         id: String(rows.length + 1).padStart(3, '0'),
         source,
+        variant,
         title: requireText(row.title, 120, 'title'),
-        dataset: requireText(row.dataset, 64, 'dataset'),
+        dataset,
         query: requireText(row.query, 12000, 'query'),
         context:
           row.context == null || row.context === '' ? '' : requireText(row.context, 8000, 'context'),

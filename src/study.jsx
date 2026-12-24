@@ -48,6 +48,9 @@ async function unlock(value) {
   sessionStorage.setItem(inviteKey, code)
   people.splice(0, people.length, '成员 A', '成员 B')
 }
+export function datasetInfo() {
+  return team && active ? { version: active.version, usage: active.usage } : null
+}
 export function identity() {
   return { room: active.room, user: active.user }
 }
@@ -82,6 +85,7 @@ async function convert(row, id, seal) {
 }
 export async function studyApi(data) {
   const body = structuredClone(data)
+  if (team) body.datasetVersion = active.version
   if (body.action === 'export') body.action = 'read'
   const result = await request(active.token, await convert(body, body.id, true))
   if (result.tasks)
@@ -111,12 +115,21 @@ export async function studyApi(data) {
     .filter((t) => t.status === 'approved')
     .flatMap((t) =>
       t.items.map((o, i) => {
-        const base = { id: t.id + '-' + (i + 1), summary: o.summary }
+        const base = { id: (t.stable_id || t.id) + '-' + (i + 1), summary: o.summary }
         return data.type === 'summaries'
           ? base
           : {
               ...base,
               source_id: t.source,
+              ...(team
+                ? {
+                    stable_id: t.stable_id,
+                    variant: t.variant,
+                    task_version: t.task_version,
+                    dataset_version: active.version,
+                    usage: active.usage,
+                  }
+                : {}),
               dataset: t.dataset,
               project: active.room,
               label: levels[o.level][0],
@@ -161,14 +174,30 @@ function FeishuGate({ children }) {
       return
     }
     async function load() {
-      const { user, id, payload, labels, names, key: secret } = await request(null, { action: 'unlock' })
+      const {
+        user,
+        id,
+        payload,
+        labels,
+        names,
+        datasetVersion,
+        usage,
+        key: secret,
+      } = await request(null, { action: 'unlock' })
       const key = await crypto.subtle.importKey('raw', bytes(secret), 'AES-GCM', false, [
         'encrypt',
         'decrypt',
       ])
       const sources = JSON.parse(await decrypt(key, payload, id))
       levels.splice(0, levels.length, ...labels)
-      active = { key, room: id, user, sources: new Map(sources.map((r) => [r.id, r])) }
+      active = {
+        key,
+        version: datasetVersion,
+        usage,
+        room: id,
+        user,
+        sources: new Map(sources.map((r) => [r.id, r])),
+      }
       people.splice(0, people.length, ...names)
       ready(true)
     }

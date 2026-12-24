@@ -19,3 +19,4 @@
 **/roster.json
 **/*.private.*
 **/.env*
+!catalog.mjs

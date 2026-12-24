@@ -17,3 +17,7 @@ invitations.json
 roster.json
 *.private.json
 *.private.jsonl
+
+*.studio.json
+*.jsonl
+!examples/tasks.jsonl

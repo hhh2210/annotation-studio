@@ -37,7 +37,7 @@ npm start
 
 配置私有模式后，根路径自动进入对应登录页，演示 API 关闭。服务器只提供静态构建目录里的资源。请把真实材料放在仓库外或被忽略的 `private/` 下，不要改写公开样例。
 
-输入为 UTF-8 JSONL，每行一条。保留原始 `id` 用于结果关联，`context` 可省略。额外字段会被丢弃。当前导入器适合 1 至 500 条、总计不超过 4 MiB 的小型任务集。
+输入为 UTF-8 JSONL，每行一条，支持可选的 variant。保留原始 `id` 用于结果关联，`context` 可省略。额外字段会被丢弃。当前导入器适合 1 至 500 条、总计不超过 4 MiB 的小型任务集。
 
 ```json
 {"id":"ticket-17","dataset":"网页端","title":"导出文件名","query":"能否让导出的文件带上日期？","context":"现版本使用固定文件名。"}
@@ -53,6 +53,17 @@ PRIVATE_DIR=private/pair REQUIRE_AUTH=1 npm start
 在本机打开 `private/pair/invitations.json`，将两条链接分别放进两个浏览器会话。每个人只拿自己的链接。远程部署时将命令中的地址替换成实际 HTTPS 域名，仅把 `project.json` 挂载到服务器。生成器拒绝覆盖旧项目。
 
 标签文件是 2 至 9 对「名称、说明」组成的数组，省略时采用默认标签。每条原文支持 1 至 5 个标注项。每项有摘要、标签、分类依据、验收判据和证据位置。非输入状态下，数字键选择标签，Ctrl 或 ⌘ 加 S 保存，Ctrl 或 ⌘ 加 Enter 提交。
+
+## 增量更新和冻结
+
+团队项目配置一次管理权限后，可以从任何可信管理员电脑预览增量变更、按计划应用和回滚。每个任务用数据集、原始 ID 和变体联合标识。只传需要变化的行，已有标注会保留。见 [CLI 配置和数据版本语义](docs/catalog.md)。
+
+```sh
+node cli.mjs status
+node cli.mjs sync changes.jsonl --dry-run
+node cli.mjs history
+node cli.mjs freeze pilot-01
+```
 
 ## 二次开发
 

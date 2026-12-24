@@ -35,3 +35,9 @@ PRIVATE_DIR=private/team REQUIRE_AUTH=1 npm start
 ```
 
 Use one instance behind HTTPS and persist DATA_DIR. The server delivers the team key to authenticated browsers. Treat private configuration, links and exports as sensitive. The UI is in Chinese. Automated OAuth tests use mocked providers. See [authentication](oauth.md) and [operations](deploy.md) for details.
+
+## Versioned team datasets
+
+See [the CLI guide](catalog.md). Run `node cli.mjs --help` to list commands. The admin API is disabled until you provision the verification digest printed by `init`. Keep the local token private. It authorizes full dataset access separately from end-user sign-in.
+
+Sync accepts JSONL, a JSON array or stdin. Each row replaces the editable fields for its dataset, original ID and variant. Omitting a task leaves it alone. Inspect the dry run, then supply its digest with `--apply`. Archive and rollback follow the same two-step pattern. A named freeze includes the exact annotations at that point in time. Store a separate database backup.
