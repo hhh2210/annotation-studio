@@ -1,0 +1,10 @@
+{
+  "origin": "https://annotation.example.org",
+  "region": "feishu",
+  "appId": "replace-with-your-app-id",
+  "chatId": "replace-with-your-chat-id",
+  "members": [
+    { "name": "Owner", "tenant_key": "example-tenant", "union_id": "example-owner" },
+    { "name": "Reviewer", "tenant_key": "example-tenant", "union_id": "example-reviewer" }
+  ]
+}

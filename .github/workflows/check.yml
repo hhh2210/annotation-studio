@@ -1,0 +1,26 @@
+name: Check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Run a clean container with synthetic data
+        run: |
+          docker build -t annotation-studio .
+          docker run -d --name studio --rm -p 127.0.0.1:8080:8080 -e REQUIRE_AUTH=0 annotation-studio
+          trap 'docker stop studio' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/ | grep 'Annotation Studio'
