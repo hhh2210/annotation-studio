@@ -20,7 +20,8 @@ jobs:
       - name: Run a clean container with synthetic data
         run: |
           docker build -t annotation-studio .
-          docker run -d --name studio --rm -p 127.0.0.1:8080:8080 -e REQUIRE_AUTH=0 annotation-studio
-          trap 'docker stop studio' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8080/health
+          docker run -d --name studio -p 127.0.0.1:8080:8080 -e REQUIRE_AUTH=0 annotation-studio
+          trap 'docker logs studio; docker rm -f studio >/dev/null' EXIT
+          curl --retry 12 --retry-all-errors --retry-delay 1 --max-time 3 -fsS http://127.0.0.1:8080/health | jq -e '.ok == true'
           curl -fsS http://127.0.0.1:8080/ | grep 'Annotation Studio'
+          curl -fsS --json '{"action":"new","user":0}' http://127.0.0.1:8080/api | jq -e '.room | length == 36'
